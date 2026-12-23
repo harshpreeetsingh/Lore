@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="key" content="TOKEN" /><title>Lore / Private index</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      width: min(94%, 970px);
+      background: #f5f1ea;
+      color: #362943;
+      font: 17px/1.5 Arial;
+    }
+    header,
+    form,
+    section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header,
+    article {
+      border-bottom: 1px solid #cfc6be;
+      padding: 22px 0;
+    }
+    strong {
+      font: italic bold 40px Georgia;
+      letter-spacing: -3px;
+    }
+    button,
+    input,
+    textarea {
+      font: inherit;
+      padding: 12px 18px;
+      border-radius: 8px;
+      border: 1px solid #bcb1c2;
+      background: #fffcf9;
+      color: inherit;
+      min-width: 0;
+    }
+    button {
+      background: #422c5b;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #744891;
+    }
+    h1 {
+      font: normal clamp(44px, 7vw, 88px)/0.99 Georgia;
+      letter-spacing: -0.06em;
+      margin: 64px 0 32px;
+    }
+    em {
+      color: #8e4a34;
+    }
+    input,
+    textarea {
+      width: 100%;
+    }
+    small,
+    #mode {
+      font: 13px monospace;
+      color: #715f74;
+      letter-spacing: 0.5px;
+    }
+    #mode {
+      display: block;
+      padding: 38px 0 8px;
+    }
+    article {
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: inherit;
+      font: 28px Georgia;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    article button {
+      font-size: 14px;
+      background: none;
+      color: inherit;
+      border: none;
+      padding: 10px;
+    }
+    article button:hover {
+      color: white;
+    }
+    dialog {
+      border: 0;
+      border-radius: 14px;
+      padding: 30px;
+      width: min(96vw, 540px);
+      color: inherit;
+      background: #f5f1ea;
+    }
+    dialog::backdrop {
+      background: #26123988;
+    }
+    dialog form {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    label {
+      font-size: 14px;
+    }
+    p {
+      margin: 10px 0;
+    }
+    footer {
+      margin: 48px 0;
+    }
+    section {
+      flex-wrap: wrap;
+    }
+  </style>
+  <header><strong>◔ Lore</strong><button id="add">＋ Save link</button></header>
+  <h1>What was that <em>thing</em><br />you found?</h1>
+  <form id="search">
+    <input
+      type="search"
+      aria-label="Query"
+      placeholder="A library for exploring train routes…"
+      maxlength="500"
+    /><button>Find</button>
+  </form>
+  <span id="mode" role="status"></span>
+  <main></main>
+  <footer><small>LOCAL INDEX / 01 • No automatic history access</small></footer>
+  <dialog>
+    <form id="entry">
+      <section>
+        <h2>New memory</h2>
+        <button type="button" id="cancel">×</button>
+      </section>
+      <label>Title<input required name="title" maxlength="180" /></label
+      ><label
+        >Link<input type="url" required name="url" maxlength="4096" /></label
+      ><label
+        >Why keep it?<textarea
+          name="note"
+          rows="5"
+          maxlength="2000"
+        ></textarea></label
+      ><small>Saving the same URL updates its entry.</small
+      ><button>Save locally</button><output></output>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</html>

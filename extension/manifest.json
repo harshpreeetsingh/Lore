@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Save to Lore",
+  "version": "0.1.0",
+  "permissions": ["activeTab"],
+  "action": { "default_title": "Review in Lore" },
+  "background": { "service_worker": "capture.js" }
+}

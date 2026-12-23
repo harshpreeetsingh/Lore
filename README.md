@@ -13,3 +13,5 @@ Memories, notes and embeddings are in an unencrypted SQLite file. Use on a priva
 ## Browser checks
 
 With Node 24, Chrome and Playwright available, run node browser.cjs. The test uses an in-memory database and requires Ollama with all-minilm. Stop any running Lore server first.
+
+Run npm ci and LORE_TEST_OFFLINE=1 npm test to check the keyword fallback without Ollama. LORE_OFFLINE=1 node server.mjs disables embedding requests completely. Four concurrent requests are allowed. A search keeps only the best 60 records in memory as it scans rows.

@@ -43,8 +43,13 @@ async function list() {
       };
       remove.onclick = async () => {
         if (confirm("Forget this memory?")) {
-          await api("delete", { id: row.id });
-          list();
+          try {
+            await api("delete", { id: row.id });
+            await list();
+          } catch {
+            $("#mode").textContent =
+              "Could not delete. Your entry may still be saved.";
+          }
         }
       };
       line.append(

@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 process.umask(0o077);
+let inFlight = 0;
 const token = randomBytes(32).toString("hex"),
   host = "127.0.0.1:7421";
 const db = new DatabaseSync(process.env.LORE_DB || "memories.sqlite");
@@ -14,6 +15,7 @@ const home = readFileSync(
   "utf8",
 ).replace("TOKEN", token);
 async function embed(input) {
+  if (process.env.LORE_OFFLINE === "1") throw Error("Local embedding disabled");
   const r = await fetch("http://127.0.0.1:11434/api/embed", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -22,7 +24,16 @@ async function embed(input) {
   });
   if (!r.ok) throw Error();
   const a = (await r.json()).embeddings[0];
-  return a.map((v) => v / Math.hypot(...a));
+  if (
+    !Array.isArray(a) ||
+    !a.length ||
+    a.length > 8192 ||
+    !a.every(Number.isFinite)
+  )
+    throw Error();
+  const norm = Math.hypot(...a);
+  if (!Number.isFinite(norm) || !norm) throw Error();
+  return a.map((v) => v / norm);
 }
 async function api(path, { title, url, note, q, id }) {
   if (path === "/save") {
@@ -46,31 +57,39 @@ async function api(path, { title, url, note, q, id }) {
     return { indexed: !!v };
   }
   if (path === "/delete") {
+    if (!Number.isSafeInteger(id) || id < 1) throw Error();
     db.prepare("DELETE FROM memories WHERE id=?").run(id);
     return {};
   }
   if (path !== "/find" || typeof q !== "string" || q.length > 500)
     throw Error();
   let vec = q ? await embed(q).catch(() => null) : null;
-  const rows = db
+  if (!q) {
+    const rows = db
+      .prepare(
+        "SELECT id,title,url,note,created,vector IS NOT NULL AS indexed FROM memories ORDER BY id DESC LIMIT 60",
+      )
+      .all();
+    return { mode: "Latest saves", rows };
+  }
+  const rows = [];
+  for (const { vector, ...row } of db
     .prepare("SELECT * FROM memories ORDER BY id DESC")
-    .all()
-    .map(({ vector, ...row }) => {
-      let words = (row.title + " " + row.url + " " + row.note).toLowerCase();
-      let v = vector && JSON.parse(vector);
-      let score =
-        vec && v && v.length === vec.length
-          ? v.reduce((s, x, i) => s + x * vec[i], 0)
-          : 0;
-      if (q && words.includes(q.toLowerCase())) score += 1;
-      return { ...row, score, indexed: !!v };
-    })
-    .filter((r) => !q || r.score > 0.12)
-    .sort((a, b) => b.score - a.score);
-  return {
-    mode: !q ? "Latest saves" : vec ? "Meaning + keywords" : "Keywords only",
-    rows: rows.slice(0, 60),
-  };
+    .iterate()) {
+    let words = (row.title + " " + row.url + " " + row.note).toLowerCase();
+    let v = vector && JSON.parse(vector);
+    let score =
+      vec && v && v.length === vec.length
+        ? v.reduce((s, x, i) => s + x * vec[i], 0)
+        : 0;
+    if (q && words.includes(q.toLowerCase())) score += 1;
+    if (score <= 0.12) continue;
+    if (rows.length === 60 && score <= rows.at(-1).score) continue;
+    rows.push({ ...row, score, indexed: !!v });
+    rows.sort((a, b) => b.score - a.score);
+    if (rows.length > 60) rows.pop();
+  }
+  return { mode: vec ? "Meaning + keywords" : "Keywords only", rows };
 }
 createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -104,6 +123,11 @@ createServer(async (req, res) => {
     res.writeHead(403).end();
     return;
   }
+  if (inFlight >= 4) {
+    res.writeHead(429, { "Retry-After": "2" }).end();
+    return;
+  }
+  inFlight++;
   try {
     let raw = "";
     req.setEncoding("utf8");
@@ -116,5 +140,7 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(result));
   } catch {
     res.writeHead(400).end();
+  } finally {
+    inFlight--;
   }
 }).listen(7421, "127.0.0.1", () => console.log("Lore / http://" + host));
